@@ -12,10 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the mod
+        id: build
         uses: geode-sdk/build-geode-mod@main
         with:
           target: Win64
       - uses: actions/upload-artifact@v4
         with:
           name: Windows-Mod
-          path: build/*.geode
+          path: ${{ steps.build.outputs.build-output }}
