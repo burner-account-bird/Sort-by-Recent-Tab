@@ -1,117 +1,84 @@
-{%- if comments -%}
-/**
- * Include the Geode headers.
- */
-{% endif -%}
 #include <Geode/Geode.hpp>
-{% if comments %}
-/**
- * Brings cocos2d and all Geode namespaces to the current scope.
- */
-{%- endif %}
+#include <Geode/modify/LevelBrowserLayer.hpp>
+#include <algorithm>
+#include <vector>
+
 using namespace geode::prelude;
-{% if comments %}
-/**
- * `$modify` lets you extend and modify GD's classes.
- * To hook a function in Geode, simply $modify the class
- * and write a new function definition with the signature of
- * the function you want to hook.
- *
- * Here we use the overloaded `$modify` macro to set our own class name,
- * so that we can use it for button callbacks.
- *
- * Notice the header being included, you *must* include the header for
- * the class you are modifying, or you will get a compile error.
- *
- * Another way you could do this is like this:
- *
- * struct MyMenuLayer : Modify<MyMenuLayer, MenuLayer> {};
- */
-{%- endif %}
-#include <Geode/modify/MenuLayer.hpp>
-class $modify(MyMenuLayer, MenuLayer) {
-{%- if comments %}
-	/**
-	 * Typically classes in GD are initialized using the `init` function, (though not always!),
-	 * so here we use it to add our own button to the bottom menu.
-	 *
-	 * Note that for all hooks, your signature has to *match exactly*,
-	 * `void init()` would not place a hook!
-	*/
-{%- endif %}
-	bool init() {
-{%- if comments %}
-		/**
-		 * We call the original init function so that the
-		 * original class is properly initialized.
-		 */
-{%- endif %}
-		if (!MenuLayer::init()) {
-			return false;
-		}
-{% if comments %}
-		/**
-		 * You can use methods from the `geode::log` namespace to log messages to the console,
-		 * being useful for debugging and such. See this page for more info about logging:
-		 * https://docs.geode-sdk.org/tutorials/logging
-		*/
-{%- endif %}
-		log::debug("Hello from my MenuLayer::init hook! This layer has {} children.", this->getChildrenCount());
-{% if comments %}
-		/**
-		 * See this page for more info about buttons
-		 * https://docs.geode-sdk.org/tutorials/buttons
-		*/
-{%- endif %}
-		auto myButton = CCMenuItemSpriteExtra::create(
-			CCSprite::createWithSpriteFrameName("GJ_likeBtn_001.png"),
-			this,
-{%- if comments %}
-			/**
-			 * Here we use the name we set earlier for our modify class.
-			*/
-{%- endif %}
-			menu_selector(MyMenuLayer::onMyButton)
-		);
-{% if comments %}
-		/**
-		 * Here we access the `bottom-menu` node by its ID, and add our button to it.
-		 * Node IDs are a Geode feature, see this page for more info about it:
-		 * https://docs.geode-sdk.org/tutorials/nodetree
-		*/
-{%- endif %}
-		auto menu = this->getChildByID("bottom-menu");
-		menu->addChild(myButton);
-{% if comments %}
-		/**
-		 * The `_spr` string literal operator just prefixes the string with
-		 * your mod id followed by a slash. This is good practice for setting your own node ids.
-		*/
-{%- endif %}
-		myButton->setID("my-button"_spr);
-{% if comments %}
-		/**
-		 * We update the layout of the menu to ensure that our button is properly placed.
-		 * This is yet another Geode feature, see this page for more info about it:
-		 * https://docs.geode-sdk.org/tutorials/layouts
-		*/
-{%- endif %}
-		menu->updateLayout();
-{% if comments %}
-		/**
-		 * We return `true` to indicate that the class was properly initialized.
-		 */
-{%- endif %}
-		return true;
-	}
-{% if comments %}
-	/**
-	 * This is the callback function for the button we created earlier.
-	 * The signature for button callbacks must always be the same,
-	 * return type `void` and taking a `CCObject*`.
-	*/
-{%- endif %}
-	void onMyButton(CCObject*) {
-		FLAlertLayer::create("Geode", "Hello from my custom mod!", "OK")->show();
-	}
+
+class $modify(RecentSortBrowserLayer, LevelBrowserLayer) {
+    struct Fields {
+        bool m_sortByRecent = false;
+        CCMenuItemSpriteExtra* m_sortBtn = nullptr;
+    };
+
+    bool init(GJSearchObject* object) {
+        if (!LevelBrowserLayer::init(object)) {
+            return false;
+        }
+
+        // Create a simple text button using GD's built-in green button sprite
+        auto spr = ButtonSprite::create("Recent: OFF", "goldFont.fnt", "GJ_button_04.png", 0.6f);
+        spr->setScale(0.65f);
+
+        auto btn = CCMenuItemSpriteExtra::create(
+            spr,
+            this,
+            menu_selector(RecentSortBrowserLayer::onToggleRecentSort)
+        );
+        btn->setID("recent-sort-btn"_spr);
+        m_fields->m_sortBtn = btn;
+
+        // Add the button to the left-side menu if Node IDs are present
+        if (auto leftMenu = this->getChildByID("left-menu")) {
+            leftMenu->addChild(btn);
+            leftMenu->updateLayout();
+        } else {
+            auto menu = CCMenu::create();
+            menu->setPosition({ 45.f, 160.f });
+            menu->addChild(btn);
+            this->addChild(menu);
+        }
+
+        return true;
+    }
+
+    void onToggleRecentSort(CCObject*) {
+        m_fields->m_sortByRecent = !m_fields->m_sortByRecent;
+
+        // Update button label and color
+        auto label = m_fields->m_sortByRecent ? "Recent: ON" : "Recent: OFF";
+        auto bg = m_fields->m_sortByRecent ? "GJ_button_01.png" : "GJ_button_04.png";
+        auto newSpr = ButtonSprite::create(label, "goldFont.fnt", bg, 0.6f);
+        newSpr->setScale(0.65f);
+        m_fields->m_sortBtn->setNormalImage(newSpr);
+
+        // Reload the current page so the sorting applies immediately
+        if (m_searchObject) {
+            this->loadPage(m_searchObject);
+        }
+    }
+
+    void loadLevelsFinished(cocos2d::CCArray* levels, char const* key, int type) {
+        if (m_fields->m_sortByRecent && levels && levels->count() > 1) {
+            std::vector<GJGameLevel*> sortedLevels;
+            for (auto* lvl : CCArrayExt<GJGameLevel*>(levels)) {
+                sortedLevels.push_back(lvl);
+            }
+
+            // Sort descending by Level ID (highest ID = most recently uploaded)
+            std::sort(sortedLevels.begin(), sortedLevels.end(), [](GJGameLevel* a, GJGameLevel* b) {
+                return a->m_levelID.value() > b->m_levelID.value();
+            });
+
+            auto newArray = CCArray::create();
+            for (auto* lvl : sortedLevels) {
+                newArray->addObject(lvl);
+            }
+
+            LevelBrowserLayer::loadLevelsFinished(newArray, key, type);
+            return;
+        }
+
+        LevelBrowserLayer::loadLevelsFinished(levels, key, type);
+    }
 };
