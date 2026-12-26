@@ -1,13 +1,13 @@
 {
-	"geode": "5.0.0",
+	"geode": "6.2.0",
 	"gd": {
-		"win": "2.2081"
+		"win": "2.2091"
 	},
 	"id": "custom.recent-search-sort",
 	"name": "Recent Search Sort",
 	"version": "v1.0.0",
-	"developer": "ReineCloudes",
-	"description": "Adds a button to sort search results on the current page by newest upload (Level ID).",
+	"developer": "YourName",
+	"description": "Sorts search results on the current page by newest upload.",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	}
