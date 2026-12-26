@@ -1,16 +1,13 @@
 {
-	"geode": "{{ geode }}",
+	"geode": "5.0.0",
 	"gd": {
-		"win": "2.2091",
-		"android": "2.2091",
-		"mac": "2.2091",
-		"ios": "2.2091"
+		"win": "2.2081"
 	},
-	"id": "{{ id }}",
-	"name": "{{ name }}",
-	"version": "{{ version }}",
-	"developer": "{{ developer }}",
-	"description": "{{ description }}",
+	"id": "custom.recent-search-sort",
+	"name": "Recent Search Sort",
+	"version": "v1.0.0",
+	"developer": "ReineCloudes",
+	"description": "Adds a button to sort search results on the current page by newest upload (Level ID).",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	}
